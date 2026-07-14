@@ -46,12 +46,13 @@ export default function AdminDashboard({ setUser, user }) {
     localStorage.removeItem("user");
     disconnectSocket();
     setUser(null);
-    navigate("/", { replace: true });
+    navigate("/signin?portal=ADMIN", { replace: true });
   };
 
   return (
     <DashboardLayout
       user={user}
+      setUser={setUser}
       pageTitle="Administration"
       pageSubtitle="Executive view of your Medifield network. Connect analytics APIs to populate live figures."
       onSignOut={handleSignOut}

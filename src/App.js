@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
 import Login from "./pages/Login";
 import Registration from "./pages/Registration";
+import ForgotPassword from "./pages/ForgotPassword";
 import PortalEntry from "./pages/PortalEntry";
 import RetailerDashboard from "./pages/RetailerDashboard";
 import WholesalerDashboard from "./pages/WholesalerDashboard";
@@ -37,6 +38,7 @@ function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/signin" element={<Login setUser={setUser} />} />
             <Route path="/register" element={<Registration />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/portal" element={<PortalEntry />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

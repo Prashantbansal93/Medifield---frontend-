@@ -41,17 +41,17 @@ export default function AuthLayout({ children, authMode }) {
                 : "text-white/80 hover:text-white"
             }`}
           >
-            Sign in
+            Login
           </Link>
           <Link
             to={registerLink}
-            className={`flex-1 text-center py-2.5 text-sm font-semibold rounded-lg transition ${
+            className={`flex-1 text-center py-2 text-sm font-semibold rounded-lg transition ${
               isRegister
                 ? "bg-white text-blue-900 shadow-md"
                 : "text-white/80 hover:text-white"
             }`}
           >
-            Sign up
+            Register
           </Link>
         </div>
 
@@ -60,7 +60,7 @@ export default function AuthLayout({ children, authMode }) {
             className="mb-4 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-100 text-sm px-4 py-3"
             role="status"
           >
-            Account created successfully. Please sign in with your email and
+            Account created successfully. Please sign in with your phone (or email) and
             password.
           </div>
         )}

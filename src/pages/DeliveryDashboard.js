@@ -80,7 +80,7 @@ export default function DeliveryDashboard({ setUser, user }) {
     localStorage.removeItem("user");
     disconnectSocket();
     setUser(null);
-    navigate("/", { replace: true });
+    navigate("/signin?portal=DELIVERY", { replace: true });
   };
 
   const updateStatus = async (status, requiresOtp = false) => {
@@ -132,6 +132,7 @@ export default function DeliveryDashboard({ setUser, user }) {
   return (
     <DashboardLayout
       user={user}
+      setUser={setUser}
       pageTitle="Delivery partner"
       pageSubtitle="Live GPS tracking, route navigation, and OTP verification."
       onSignOut={handleSignOut}

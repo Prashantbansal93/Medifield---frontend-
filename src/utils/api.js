@@ -1,6 +1,7 @@
 import axios from "axios";
 
 const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
 
 const api = axios.create({ baseURL: API_BASE });
 
@@ -52,5 +53,13 @@ api.interceptors.response.use(
   }
 );
 
+/** Resolve relative /uploads paths against the API server origin */
+export function mediaUrl(pathOrUrl) {
+  if (!pathOrUrl) return "";
+  if (/^https?:\/\//i.test(pathOrUrl) || pathOrUrl.startsWith("data:")) return pathOrUrl;
+  if (pathOrUrl.startsWith("/")) return `${API_ORIGIN}${pathOrUrl}`;
+  return `${API_ORIGIN}/${pathOrUrl}`;
+}
+
 export default api;
-export { API_BASE };
+export { API_BASE, API_ORIGIN };
