@@ -55,6 +55,9 @@ export default function Login({ setUser }) {
 
       const user = res.data.user;
       localStorage.setItem("token", res.data.token);
+      if (res.data.refreshToken) {
+        localStorage.setItem("refreshToken", res.data.refreshToken);
+      }
       localStorage.setItem("user", JSON.stringify(user));
       disconnectSocket();
       setUser(user);

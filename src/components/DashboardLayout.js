@@ -1,4 +1,5 @@
 import React from "react";
+import NotificationBell from "./NotificationBell";
 
 const roleLabels = {
   RETAILER: "Pharmacy / Retailer",
@@ -32,6 +33,7 @@ export default function DashboardLayout({
             </div>
           </div>
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+            <NotificationBell />
             <span
               className="hidden sm:inline text-xs font-medium px-2.5 py-1 rounded-full bg-cyan-400/10 text-cyan-200 border border-cyan-300/30"
               title="Your role"

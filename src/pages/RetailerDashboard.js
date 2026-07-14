@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../utils/api";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../components/DashboardLayout";
 import LiveMapPanel from "../components/LiveMapPanel";
 import { getSocket, disconnectSocket } from "../utils/socket";
 import TrackingLine from "../components/TrackingLine";
+import MedicineImage from "../components/MedicineImage";
 
-const API = "http://localhost:5000/api";
+const CANCELLABLE = ["PLACED", "WAITING_WHOLESALER", "ACCEPTED", "PACKED"];
 
 function formatDateTime(value) {
   if (!value) return "—";
@@ -42,9 +43,6 @@ export default function RetailerDashboard({ setUser, user }) {
   });
   const [profileSaving, setProfileSaving] = useState(false);
 
-  const token = () => localStorage.getItem("token");
-  const authHeaders = () => ({ Authorization: `Bearer ${token()}` });
-
   useEffect(() => {
     fetchOrders();
     const socket = getSocket();
@@ -67,7 +65,7 @@ export default function RetailerDashboard({ setUser, user }) {
 
   const fetchOrders = async () => {
     try {
-      const res = await axios.get(`${API}/orders`, { headers: authHeaders() });
+      const res = await api.get("/orders");
       const active = (res.data.orders || []).filter((o) => o.status !== "DELIVERED");
       setOrders(active);
     } catch {
@@ -77,9 +75,7 @@ export default function RetailerDashboard({ setUser, user }) {
 
   const fetchHistory = async () => {
     try {
-      const res = await axios.get(`${API}/retailers/orders/history?limit=20`, {
-        headers: authHeaders(),
-      });
+      const res = await api.get("/retailers/orders/history?limit=20");
       setHistory(res.data.history || []);
     } catch {
       setHistory([]);
@@ -88,7 +84,7 @@ export default function RetailerDashboard({ setUser, user }) {
 
   const fetchProfile = async () => {
     try {
-      const res = await axios.get(`${API}/retailers/profile`, { headers: authHeaders() });
+      const res = await api.get("/retailers/profile");
       const u = res.data.user;
       setProfileForm({
         name: u.name || "",
@@ -110,23 +106,19 @@ export default function RetailerDashboard({ setUser, user }) {
     e.preventDefault();
     setProfileSaving(true);
     try {
-      const res = await axios.put(
-        `${API}/retailers/profile`,
-        {
-          name: profileForm.name,
-          phone: profileForm.phone,
-          profile: {
-            shopAddress: profileForm.shopAddress,
-            city: profileForm.city,
-            pinCode: profileForm.pinCode,
-            lat: Number(profileForm.lat),
-            lng: Number(profileForm.lng),
-            gstNumber: profileForm.gstNumber,
-            profileImageUrl: profileForm.profileImageUrl || undefined,
-          },
+      const res = await api.put("/retailers/profile", {
+        name: profileForm.name,
+        phone: profileForm.phone,
+        profile: {
+          shopAddress: profileForm.shopAddress,
+          city: profileForm.city,
+          pinCode: profileForm.pinCode,
+          lat: Number(profileForm.lat),
+          lng: Number(profileForm.lng),
+          gstNumber: profileForm.gstNumber,
+          profileImageUrl: profileForm.profileImageUrl || undefined,
         },
-        { headers: authHeaders() }
-      );
+      });
       const updated = res.data.user;
       localStorage.setItem("user", JSON.stringify(updated));
       setUser(updated);
@@ -140,9 +132,7 @@ export default function RetailerDashboard({ setUser, user }) {
 
   const openBill = async (orderId) => {
     try {
-      const res = await axios.get(`${API}/retailers/orders/history/${orderId}`, {
-        headers: authHeaders(),
-      });
+      const res = await api.get(`/retailers/orders/history/${orderId}`);
       setSelectedBill(res.data.bill);
     } catch (err) {
       alert(err.response?.data?.message || "Could not load bill");
@@ -151,10 +141,7 @@ export default function RetailerDashboard({ setUser, user }) {
 
   const handleSearch = async () => {
     try {
-      const res = await axios.get(
-        `${API}/medicines/search?q=${encodeURIComponent(searchTerm)}`,
-        { headers: authHeaders() }
-      );
+      const res = await api.get(`/medicines/search?q=${encodeURIComponent(searchTerm)}`);
       setMedicines(res.data.medicines || []);
     } catch {
       setMedicines([]);
@@ -183,11 +170,10 @@ export default function RetailerDashboard({ setUser, user }) {
       return;
     }
     try {
-      await axios.post(
-        `${API}/orders/create`,
-        { items: cart.map((i) => ({ medicineId: i.id, quantity: i.quantity })), slot },
-        { headers: authHeaders() }
-      );
+      await api.post("/orders/create", {
+        items: cart.map((i) => ({ medicineId: i.id, quantity: i.quantity })),
+        slot,
+      });
       alert("Order placed successfully!");
       setCart([]);
       fetchOrders();
@@ -196,8 +182,20 @@ export default function RetailerDashboard({ setUser, user }) {
     }
   };
 
+  const cancelOrder = async (orderId) => {
+    if (!window.confirm("Cancel this order? Stock will be restored if already deducted.")) return;
+    try {
+      await api.post("/orders/cancel", { orderId });
+      fetchOrders();
+      alert("Order cancelled.");
+    } catch (err) {
+      alert(err.response?.data?.message || "Cancellation failed");
+    }
+  };
+
   const handleSignOut = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("refreshToken");
     localStorage.removeItem("user");
     disconnectSocket();
     setUser(null);
@@ -263,6 +261,11 @@ export default function RetailerDashboard({ setUser, user }) {
                 )}
                 {medicines.map((med) => (
                   <div key={med.id} className="border border-cyan-300/20 rounded-xl p-4 bg-slate-950/60">
+                    <MedicineImage
+                      src={med.imageUrl}
+                      alt={med.name}
+                      className="w-full h-28 rounded-lg object-cover mb-3 border border-cyan-300/10"
+                    />
                     <h3 className="font-semibold text-slate-100">{med.name}</h3>
                     <p className="text-sm text-slate-400">{med.company}</p>
                     <p className="text-lg font-bold text-emerald-600 mt-2">₹{med.price}</p>
@@ -322,15 +325,31 @@ export default function RetailerDashboard({ setUser, user }) {
                   {order.billNumber || `Order #${order._id.slice(-6).toUpperCase()}`}
                 </p>
                 <p className="text-sm text-slate-300">Status: {order.status}</p>
-                <TrackingLine status={order.status} />
+                <TrackingLine status={order.status} eta={order.eta} />
+                {order.eta?.etaLabel && (
+                  <p className="text-sm text-emerald-300">{order.eta.etaLabel}</p>
+                )}
                 <p className="text-sm text-slate-300">Amount: ₹{order.totalAmount}</p>
+                {CANCELLABLE.includes(order.status) && (
+                  <button
+                    type="button"
+                    onClick={() => cancelOrder(order._id)}
+                    className="mt-2 text-sm text-rose-400 font-semibold hover:text-rose-300"
+                  >
+                    Cancel order
+                  </button>
+                )}
                 {order.deliveryTracking?.currentLat && (
                   <div className="mt-4">
                     <LiveMapPanel
                       title="Live delivery"
-                      subtitle="Rider position"
+                      subtitle="Rider en route to your shop"
                       lat={order.deliveryTracking.currentLat}
                       lng={order.deliveryTracking.currentLng}
+                      destLat={order.deliveryTracking.retailerLat}
+                      destLng={order.deliveryTracking.retailerLng}
+                      etaLabel={order.eta?.etaLabel}
+                      distanceKm={order.eta?.distanceKm}
                     />
                   </div>
                 )}

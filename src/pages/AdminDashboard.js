@@ -1,7 +1,8 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../components/DashboardLayout";
-import axios from "axios";
+import AdminMedicineCatalogue from "../components/AdminMedicineCatalogue";
+import api from "../utils/api";
 import { getSocket } from "../utils/socket";
 import { disconnectSocket } from "../utils/socket";
 
@@ -13,18 +14,15 @@ const metricSkeleton = [
 ];
 
 export default function AdminDashboard({ setUser, user }) {
+  const [activeTab, setActiveTab] = React.useState("overview");
   const [metrics, setMetrics] = React.useState(null);
   const [recentOrders, setRecentOrders] = React.useState([]);
   const navigate = useNavigate();
-  const API = "http://localhost:5000/api";
 
   React.useEffect(() => {
     const load = async () => {
-      const token = localStorage.getItem("token");
       try {
-        const res = await axios.get(`${API}/admin/overview`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await api.get("/admin/overview");
         setMetrics(res.data.metrics);
         setRecentOrders(res.data.recentOrders || []);
       } catch {
@@ -44,6 +42,7 @@ export default function AdminDashboard({ setUser, user }) {
 
   const handleSignOut = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("refreshToken");
     localStorage.removeItem("user");
     disconnectSocket();
     setUser(null);
@@ -57,6 +56,30 @@ export default function AdminDashboard({ setUser, user }) {
       pageSubtitle="Executive view of your Medifield network. Connect analytics APIs to populate live figures."
       onSignOut={handleSignOut}
     >
+      <div className="flex flex-wrap gap-2 mb-6">
+        {[
+          { id: "overview", label: "Overview" },
+          { id: "medicines", label: "Medicine catalogue" },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+              activeTab === tab.id
+                ? "bg-cyan-500 text-white"
+                : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === "medicines" && <AdminMedicineCatalogue />}
+
+      {activeTab === "overview" && (
+      <>
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
         {metricSkeleton.map((s) => (
           <div
@@ -98,6 +121,8 @@ export default function AdminDashboard({ setUser, user }) {
           ))}
         </div>
       </div>
+      </>
+      )}
     </DashboardLayout>
   );
 }
